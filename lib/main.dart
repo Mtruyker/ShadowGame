@@ -23,6 +23,27 @@ String timeLabel(int milliseconds) {
       '.${two(milliseconds ~/ 10 % 100)}';
 }
 
+String medalFor(int? milliseconds, int levelIndex) {
+  if (milliseconds == null) return '';
+  final target = switch (levelIndex) {
+    0 => 26000,
+    1 => 30000,
+    2 => 32000,
+    3 => 36000,
+    _ => 30000,
+  };
+  if (milliseconds <= target) return '🥇';
+  if (milliseconds <= target + 7000) return '🥈';
+  return '🥉';
+}
+
+String medalLabel(String medal, bool russian) => switch (medal) {
+  '🥇' => russian ? 'Золото' : 'Gold',
+  '🥈' => russian ? 'Серебро' : 'Silver',
+  '🥉' => russian ? 'Бронза' : 'Bronze',
+  _ => russian ? 'Без медали' : 'No medal',
+};
+
 class ShadowApp extends StatelessWidget {
   const ShadowApp({super.key, required this.russian});
 
@@ -445,16 +466,27 @@ class _GameScreenState extends State<_GameScreen> {
                 color: index == _next || record != null ? amber : violet,
               ),
               title: Text('${index + 1}. ${name(index)}'),
-              trailing: Text(
-                record != null
-                    ? timeLabel(record)
-                    : index == _next
-                    ? '—'
-                    : '',
-                style: const TextStyle(
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
+              trailing: record == null
+                  ? Text(index == _next ? '—' : '')
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${medalFor(record, index)} ${timeLabel(record)}',
+                          style: const TextStyle(
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Text(
+                          medalLabel(medalFor(record, index), widget.russian),
+                          style: const TextStyle(
+                            color: Color(0xffbdacca),
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -679,6 +711,11 @@ class _GameScreenState extends State<_GameScreen> {
                 'Личный рекорд ${timeLabel(_records[_index]!)}',
                 'Personal best ${timeLabel(_records[_index]!)}',
               ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        '${medalFor(_lastTime, _index)}  ${medalLabel(medalFor(_lastTime, _index), widget.russian)}',
+        style: const TextStyle(fontSize: 16, color: amber),
       ),
     ],
     actions: [
